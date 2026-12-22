@@ -57,7 +57,7 @@ def main():
     graph_file     = '/etc/sonic/minigraph.xml'
     old_graph_file = '/etc/sonic/minigraph.old'
     acl_json_file  = '/etc/sonic/acl.json'
-    acl_json_file  = acl_json_file + '.old'
+    old_acl_json_file = acl_json_file + '.old'
 
     minigraph_url = processData(section_data, 'minigraph-url', graph_file)
     if minigraph_url is not None:
@@ -72,16 +72,14 @@ def main():
          acl_url = processData(section_data, 'acl-url', acl_json_file)
          if acl_url is not None:
             # Take backup of existing file
-            shutil.move(acl_json_file, acl_json_file+'.old')
+            if os.path.isfile(acl_json_file):
+               shutil.move(acl_json_file, old_acl_json_file)
             logger.info('graphservice: Downloading acl.json from \'%s\'.' % acl_url.getSource())
             updateActivity('graphservice: Downloading acl.json from \'%s\'.' % acl_url.getSource())
             (rc, dest_file) = acl_url.download(destination=acl_json_file)
             if rc != 0:
-                logger.error('graphservice: Failed to download acl.json from \'%s\, error(%d).' % (acl_url.getSource(), rc))
+                logger.error('graphservice: Failed to download acl.json from \'%s\', error(%d).' % (acl_url.getSource(), rc))
                 # restore the backup
-                if os.path.isfile(old_acl_json_file):
-                    shutil.copyfile(old_acl_json_file, acl_json_file)
-
                 if os.path.isfile(old_acl_json_file):
                     shutil.copyfile(old_acl_json_file, acl_json_file)
          # load the minigraph xml
@@ -97,7 +95,7 @@ def main():
          else:
               logger.error('graphservice: Error (%d) encountered  while loading minigraph to Config DB.' % (exit_code))
       else:
-         logger.error('graphservice: Failed to download minigraph from \'%s\, error(%d).' % (minigraph_url.getSource(), rc))
+         logger.error('graphservice: Failed to download minigraph from \'%s\', error(%d).' % (minigraph_url.getSource(), rc))
          # restore the backup
          if os.path.isfile(old_graph_file):
               shutil.copyfile(old_graph_file, graph_file)
